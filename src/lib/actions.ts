@@ -2,6 +2,7 @@ import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/supabase/auth";
 import { DEFAULT_TZ, isYmd, todayIn } from "@/domain/dates";
 import { parseMoneyToCents } from "@/domain/money";
 
@@ -26,9 +27,7 @@ export async function runAction(
 ): Promise<ActionResult> {
   try {
     const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const user = await getAuthUser(supabase);
     if (!user) return { ok: false, error: "Sua sessão expirou. Entre novamente." };
     const { data: profile } = await supabase.from("profiles").select("timezone").eq("id", user.id).maybeSingle();
     const tz = (profile?.timezone as string | undefined) || DEFAULT_TZ;

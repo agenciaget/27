@@ -28,7 +28,7 @@ export default async function HojePage() {
   const week = addDays(today, 7);
   const month = { from: startOfMonth(today), to: endOfMonth(today) };
 
-  const [tasks, events, habits, logs, water, meals, targets, plans, sessions, goals, monthTxs, overdueCount] = await Promise.all([
+  const [tasks, events, habits, logs, water, meals, targets, plans, sessions, goals, monthTxs, overdueCount, { accounts }, installments] = await Promise.all([
     supabase
       .from("tasks")
       .select("*")
@@ -62,9 +62,9 @@ export default async function HojePage() {
       .in("status", ["todo", "doing"])
       .is("archived_at", null)
       .then((r) => r.count ?? 0),
+    loadAccountsWithBalances(supabase),
+    loadInstallments(supabase, startOfMonth(today)),
   ]);
-  const { accounts } = await loadAccountsWithBalances(supabase);
-  const installments = await loadInstallments(supabase, startOfMonth(today));
 
   const away = daysAway(profile.last_seen_on, today);
   const focus = tasks.filter((t) => t.focus_on === today);

@@ -1,15 +1,14 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getAuthUser } from "@/lib/supabase/auth";
 import { DEFAULT_TZ, todayIn } from "@/domain/dates";
 import type { Profile } from "@/lib/types";
 
 /** Contexto do usuário autenticado para Server Components (memoizado por requisição). */
 export const getContext = cache(async () => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await getAuthUser(supabase);
   if (!user) redirect("/login");
   const { data: profile } = await supabase.from("profiles").select("*").eq("id", user.id).maybeSingle();
   const p = (profile ?? { id: user.id, timezone: DEFAULT_TZ }) as Profile;

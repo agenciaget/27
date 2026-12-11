@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { getAuthUser } from "./auth";
 import { supabaseEnv } from "./env";
 
 const PUBLIC_PATHS = ["/login", "/auth", "/manifest.webmanifest", "/sw.js", "/icons", "/offline"];
@@ -32,9 +33,8 @@ export async function updateSession(request: NextRequest) {
     },
   });
 
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // getClaims verifica o JWT localmente e só chama o Auth quando precisa renovar o token.
+  const user = await getAuthUser(supabase);
 
   if (!user && !isPublic && path !== "/") {
     const to = request.nextUrl.clone();

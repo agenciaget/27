@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { getAuthUser } from "@/lib/supabase/auth";
 import { createClient } from "@/lib/supabase/server";
 
 const TABLES = [
@@ -15,8 +16,8 @@ export const dynamic = "force-dynamic";
 /** Exporta todos os dados do usuário (RLS garante que só os próprios registros são lidos). */
 export async function GET() {
   const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
+  const user = await getAuthUser(supabase);
+  if (!user) return NextResponse.json({ error: "Não autenticado" }, { status: 401 });
 
   const out: Record<string, unknown> = { exported_at: new Date().toISOString(), format: "life-os/1" };
   for (const t of TABLES) {
@@ -30,9 +31,9 @@ export async function GET() {
     out[t] = all;
   }
   // alimentos próprios (a base TACO de referência não é exportada)
-  const { data: foods } = await supabase.from("food_items").select("*").eq("user_id", auth.user.id);
+  const { data: foods } = await supabase.from("food_items").select("*").eq("user_id", user.id);
   out.food_items = foods ?? [];
-  const { data: portions } = await supabase.from("food_portions").select("*").eq("user_id", auth.user.id);
+  const { data: portions } = await supabase.from("food_portions").select("*").eq("user_id", user.id);
   out.food_portions = portions ?? [];
 
   const date = new Date().toISOString().slice(0, 10);
