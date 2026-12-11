@@ -1,0 +1,58 @@
+name: Backup semanal do banco
+
+# Faz um pg_dump semanal e guarda como artefato do GitHub (retenção de 90 dias).
+# Também mantém o projeto Supabase (plano gratuito) ativo.
+# Requer os secrets:
+#   SUPABASE_DB_URL     connection string do Postgres (modo "Session pooler")
+#   BACKUP_PASSPHRASE   senha usada para criptografar o dump (GPG/AES256)
+# O arquivo é SEMPRE criptografado: artefatos de repositórios públicos podem ser baixados por terceiros.
+# Sem os secrets, o job apenas avisa e termina com sucesso.
+# Para restaurar: gpg -d lifeos.dump.gpg > lifeos.dump && pg_restore -d "<url>" --no-owner lifeos.dump
+
+on:
+  schedule:
+    - cron: "0 9 * * 1" # segundas, 06:00 em Brasília
+  workflow_dispatch:
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Verificar configuração
+        id: cfg
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$PASS" ]; then
+            echo "::warning::Secrets SUPABASE_DB_URL e/ou BACKUP_PASSPHRASE não definidos; backup ignorado."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Instalar cliente Postgres 17
+        if: steps.cfg.outputs.skip != 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client-17
+      - name: pg_dump
+        if: steps.cfg.outputs.skip != 'true'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          /usr/lib/postgresql/17/bin/pg_dump "$DB_URL" --schema=public --no-owner --no-privileges -Fc -f lifeos.dump
+      - name: Criptografar
+        if: steps.cfg.outputs.skip != 'true'
+        env:
+          PASS: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          gpg --batch --yes --pinentry-mode loopback --passphrase "$PASS" --symmetric --cipher-algo AES256 -o lifeos.dump.gpg lifeos.dump
+          rm -f lifeos.dump
+          ls -lh lifeos.dump.gpg
+      - uses: actions/upload-artifact@v4
+        if: steps.cfg.outputs.skip != 'true'
+        with:
+          name: lifeos-backup-${{ github.run_id }}
+          path: lifeos.dump.gpg
+          retention-days: 90

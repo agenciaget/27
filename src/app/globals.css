@@ -1,0 +1,120 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Design tokens — Life OS
+ * Neutro + um verde sóbrio. Cor só para significado: ok (verde), atenção (âmbar), erro (vermelho).
+ */
+:root {
+  --bg: #f7f7f5;
+  --surface: #ffffff;
+  --surface-2: #f1f1ee;
+  --line: #e6e6e2;
+  --line-strong: #d4d4cf;
+  --fg: #17171a;
+  --muted: #6e6e76;
+  --faint: #9d9da4;
+  --accent: #1d6b45;
+  --accent-hover: #175a3a;
+  --accent-fg: #ffffff;
+  --accent-soft: #e6f1ea;
+  --warn: #a5650b;
+  --warn-soft: #fbf1df;
+  --danger: #b4282e;
+  --danger-soft: #fbe9e9;
+  --info: #2f5a9e;
+  --ring: #1d6b45;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #0c0c0d;
+  --surface: #141416;
+  --surface-2: #1b1b1e;
+  --line: #242428;
+  --line-strong: #323238;
+  --fg: #ececee;
+  --muted: #94949c;
+  --faint: #66666e;
+  --accent: #46b17d;
+  --accent-hover: #5cc18f;
+  --accent-fg: #07130d;
+  --accent-soft: #13261c;
+  --warn: #e0a64a;
+  --warn-soft: #2a2010;
+  --danger: #ef6b6b;
+  --danger-soft: #2c1414;
+  --info: #7fa6e6;
+  --ring: #46b17d;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-soft: var(--accent-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-info: var(--info);
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+}
+
+body {
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+dialog::backdrop {
+  background: rgb(0 0 0 / 0.45);
+}
+
+dialog {
+  color: var(--fg);
+}
+
+/* Área segura de iPhones com notch */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.pt-safe {
+  padding-top: env(safe-area-inset-top);
+}
+
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+}
