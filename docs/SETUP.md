@@ -43,6 +43,8 @@ Em **Project Settings → API** copie a URL e a chave `anon`/`publishable`:
 |---|---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | sim | `https://xxxx.supabase.co` |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | sim | chave pública; a segurança vem do RLS |
+
+Se a Vercel recusar o prefixo `NEXT_PUBLIC_`, use `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY` (sem prefixo): o `next.config.ts` as injeta no build.
 | `USDA_API_KEY` | não | chave gratuita em https://fdc.nal.usda.gov/api-key-signup (sem ela usa `DEMO_KEY`, com limite baixo) |
 
 Localmente: `.env.local`. **Nunca** use a chave `service_role` no app.
