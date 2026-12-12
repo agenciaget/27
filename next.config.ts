@@ -23,6 +23,9 @@ if (supabaseKey) publicEnv.NEXT_PUBLIC_SUPABASE_ANON_KEY = supabaseKey;
 
 const nextConfig: NextConfig = {
   env: publicEnv,
+  // Cache de navegação no navegador: voltar a uma aba já visitada é instantâneo.
+  // Toda Server Action chama revalidatePath, que limpa esse cache: nada fica desatualizado após salvar.
+  experimental: { staleTimes: { dynamic: 120, static: 300 } },
   // o projeto fica dentro de outra pasta com package-lock: fixa a raiz do workspace
   turbopack: { root: __dirname },
   async headers() {

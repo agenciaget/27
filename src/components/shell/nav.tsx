@@ -52,6 +52,7 @@ export function Sidebar() {
           <Link
             key={href}
             href={href}
+            prefetch
             className={cn(
               "flex h-10 items-center gap-3 rounded-xl px-3 text-sm transition-colors",
               isActive(path, href) ? "bg-surface-2 font-medium text-fg" : "text-muted hover:bg-surface-2 hover:text-fg",
@@ -77,6 +78,7 @@ export function BottomBar() {
     <Link
       key={href}
       href={href}
+      prefetch
       className={cn("flex flex-1 flex-col items-center justify-center gap-0.5 text-[11px]", isActive(path, href) ? "text-fg" : "text-faint")}
     >
       <Icon size={22} strokeWidth={isActive(path, href) ? 2.2 : 1.7} />
