@@ -79,6 +79,19 @@ export async function quickTask(_: Prev, fd: FormData) {
   return saveTask(_, fd);
 }
 
+/** Salva a nova ordem de um grupo (e move tarefas para ele), em uma única chamada. */
+export async function reorderTasks(projectId: string | null, ids: string[]) {
+  return runAction(
+    async ({ supabase }) => {
+      const parsed = z.array(z.string().uuid()).max(500).safeParse(ids);
+      if (!parsed.success || (projectId && !z.string().uuid().safeParse(projectId).success)) {
+        throw new UserError("Ordem inválida.");
+      }
+      check(await supabase.rpc("reorder_tasks", { p_project: projectId, p_ids: parsed.data }));
+    },
+  );
+}
+
 export async function setTaskDone(id: string, done: boolean) {
   return runAction(async ({ supabase }) => {
     const task = check(await supabase.from("tasks").select("*").eq("id", id).single()) as {

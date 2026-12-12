@@ -20,7 +20,13 @@ export function TaskRow({
   projects,
   goals,
   contexts,
+  handle,
+  rootRef,
+  rootStyle,
 }: {
+  handle?: React.ReactNode;
+  rootRef?: (el: HTMLLIElement | null) => void;
+  rootStyle?: React.CSSProperties;
   task: Task;
   today: string;
   projectName?: string | null;
@@ -47,7 +53,12 @@ export function TaskRow({
   }
 
   return (
-    <li className={cn("flex min-h-14 items-center gap-3 px-4 py-2.5", pending && "opacity-60")}>
+    <li
+      ref={rootRef}
+      style={rootStyle}
+      className={cn("flex min-h-14 items-center gap-3 bg-surface py-2.5 pr-4", handle ? "pl-1" : "pl-4", pending && "opacity-60")}
+    >
+      {handle}
       <button
         type="button"
         onClick={() => {

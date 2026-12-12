@@ -62,6 +62,23 @@ describe("RLS", () => {
     expect(r.rows[0].title).toBe("Tarefa secreta de A");
   });
 
+  it("reorder_tasks ordena as tarefas do próprio usuário e ignora as de outro", async () => {
+    const t = await asUser(db, A, () =>
+      db.query<{ id: string }>("insert into public.tasks (title) values ('A1'), ('A2') returning id"),
+    );
+    const [a1, a2] = t.rows.map((r) => r.id);
+    await asUser(db, A, () => db.query("select public.reorder_tasks(null, $1::uuid[])", [[a2, a1]]));
+    const ordered = await asUser(db, A, () =>
+      db.query<{ title: string }>("select title from public.tasks where title in ('A1','A2') order by position"),
+    );
+    expect(ordered.rows.map((r) => r.title)).toEqual(["A2", "A1"]);
+    await asUser(db, B, () => db.query("select public.reorder_tasks(null, $1::uuid[])", [[a1, a2]]));
+    const after = await asUser(db, A, () =>
+      db.query<{ title: string }>("select title from public.tasks where title in ('A1','A2') order by position"),
+    );
+    expect(after.rows.map((r) => r.title)).toEqual(["A2", "A1"]);
+  });
+
   it("usuário B não consegue inserir linha em nome de A", async () => {
     await expect(
       asUser(db, B, () =>

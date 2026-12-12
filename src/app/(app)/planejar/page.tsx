@@ -27,11 +27,12 @@ export default async function PlanejarPage({ searchParams }: { searchParams: Pro
   const opts = { projects, goals, contexts };
   // Visualização padrão: lista simples agrupada por projeto (cliente, faculdade...).
   const byGroup = !ver && !contexto;
+  const ordered = byGroup ? [...tasks].sort((a, b) => (a.position ?? 0) - (b.position ?? 0)) : tasks;
   const taskGroups = byGroup
     ? [
-        ...projects.map((p) => ({ id: p.id, title: p.title, tasks: tasks.filter((t) => t.project_id === p.id) })),
+        ...projects.map((p) => ({ id: p.id, title: p.title, tasks: ordered.filter((t) => t.project_id === p.id) })),
         ...(tasks.some((t) => !t.project_id || !projectName.has(t.project_id))
-          ? [{ id: null, title: "Sem grupo", tasks: tasks.filter((t) => !t.project_id || !projectName.has(t.project_id)) }]
+          ? [{ id: null, title: "Sem grupo", tasks: ordered.filter((t) => !t.project_id || !projectName.has(t.project_id)) }]
           : []),
       ]
     : [];

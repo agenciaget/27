@@ -58,6 +58,7 @@ export interface Project {
 export type TaskStatus = "todo" | "doing" | "done" | "canceled";
 export interface Task {
   id: string;
+  position?: number;
   project_id: string | null;
   goal_id: string | null;
   context_id: string | null;
