@@ -56,7 +56,7 @@ export function TaskRow({
     <li
       ref={rootRef}
       style={rootStyle}
-      className={cn("flex min-h-14 items-center gap-3 bg-surface py-2.5 pr-4", handle ? "pl-1" : "pl-4", pending && "opacity-60")}
+      className={cn("group/row flex min-h-14 items-center gap-3 bg-surface py-2.5 pr-4", handle ? "pl-1" : "pl-4", pending && "opacity-60")}
     >
       {handle}
       <button

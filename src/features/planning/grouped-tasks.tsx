@@ -218,7 +218,7 @@ function TaskGroup({ group, tasks, today, ...opts }: { group: Group; tasks: Task
         position: "relative",
       }}
     >
-      <div className="mb-2 flex items-center gap-1">
+      <div className="group/head mb-2 flex items-center gap-1">
         {group.id ? (
           <button
             type="button"
@@ -226,7 +226,7 @@ function TaskGroup({ group, tasks, today, ...opts }: { group: Group; tasks: Task
             {...groupAttrs}
             {...groupListeners}
             aria-label={`Arrastar grupo ${group.title}`}
-            className="flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-faint hover:text-fg active:cursor-grabbing"
+            className="flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-faint hover:text-fg active:cursor-grabbing [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/head:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 transition-opacity"
           >
             <GripVertical size={16} />
           </button>
@@ -290,7 +290,7 @@ function SortableTask({ task, today, ...opts }: { task: Task; today: string } & 
           {...attributes}
           {...listeners}
           aria-label="Arrastar para reordenar"
-          className="flex h-10 w-7 shrink-0 cursor-grab touch-none items-center justify-center text-faint hover:text-fg active:cursor-grabbing"
+          className="flex h-10 w-7 shrink-0 cursor-grab touch-none items-center justify-center text-faint hover:text-fg active:cursor-grabbing [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/row:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 transition-opacity"
         >
           <GripVertical size={18} />
         </button>
@@ -321,7 +321,7 @@ function GroupMenu({ id, title, count }: { id: string; title: string; count: num
         if (o) setName(title);
       }}
       trigger={
-        <button type="button" className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg" aria-label={`Opções do grupo ${title}`}>
+        <button type="button" className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover/head:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100 transition-opacity" aria-label={`Opções do grupo ${title}`}>
           <MoreHorizontal size={18} />
         </button>
       }
