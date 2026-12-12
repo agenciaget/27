@@ -276,6 +276,39 @@ export async function saveProject(_: Prev, fd: FormData) {
   });
 }
 
+/** Salva a ordem dos grupos (projetos). */
+export async function reorderProjects(ids: string[]) {
+  return runAction(async ({ supabase }) => {
+    const parsed = z.array(z.string().uuid()).max(500).safeParse(ids);
+    if (!parsed.success) throw new UserError("Ordem inválida.");
+    check(await supabase.rpc("reorder_projects", { p_ids: parsed.data }));
+  });
+}
+
+/** Renomeia um grupo (projeto). */
+export async function renameProject(id: string, title: string) {
+  return runAction(async ({ supabase }) => {
+    const t = title.trim();
+    if (!z.string().uuid().safeParse(id).success) throw new UserError("Grupo inválido.");
+    if (!t || t.length > 200) throw new UserError("Informe um nome com até 200 caracteres.");
+    check(await supabase.from("projects").update({ title: t }).eq("id", id));
+    return { ok: true, message: "Grupo renomeado" };
+  });
+}
+
+/**
+ * Exclui um grupo. Com withTasks, apaga também as tarefas dele;
+ * sem, as tarefas vão para "Sem grupo" (FK on delete set null).
+ */
+export async function deleteProject(id: string, withTasks: boolean) {
+  return runAction(async ({ supabase }) => {
+    if (!z.string().uuid().safeParse(id).success) throw new UserError("Grupo inválido.");
+    if (withTasks) check(await supabase.from("tasks").delete().eq("project_id", id));
+    check(await supabase.from("projects").delete().eq("id", id));
+    return { ok: true, message: withTasks ? "Grupo e tarefas excluídos" : "Grupo excluído" };
+  });
+}
+
 export async function setProjectStatus(id: string, status: "active" | "paused" | "done" | "dropped") {
   return runAction(async ({ supabase }) => {
     check(await supabase.from("projects").update({ status }).eq("id", id));

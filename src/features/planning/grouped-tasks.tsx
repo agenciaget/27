@@ -16,12 +16,13 @@ import {
 } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical, Plus } from "lucide-react";
+import { GripVertical, MoreHorizontal, Plus } from "lucide-react";
 import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { cn } from "@/components/ui/primitives";
+import { Dialog } from "@/components/ui/dialog";
+import { Button, cn } from "@/components/ui/primitives";
 import type { Context, Goal, Project, Task } from "@/lib/types";
-import { reorderTasks, saveProject, saveTask } from "./actions";
+import { deleteProject, renameProject, reorderProjects, reorderTasks, saveProject, saveTask } from "./actions";
 import { TaskRow } from "./task-row";
 
 type Opts = {
@@ -34,6 +35,8 @@ type Group = { id: string | null; title: string; tasks: Task[] };
 
 const NONE = "__none__";
 const key = (id: string | null) => id ?? NONE;
+const G = "g:"; // prefixo dos ids arrastáveis de grupo
+const isGroup = (id: unknown) => String(id).startsWith(G);
 
 /**
  * Lista simples agrupada por projeto (cliente, faculdade...), com arrastar e soltar:
@@ -43,10 +46,13 @@ export function GroupedTasks({ groups, today, ...opts }: { groups: Group[]; toda
   // Estado local = fonte da verdade durante o arraste; ressincroniza quando o servidor manda dados novos.
   const [items, setItems] = useState<Record<string, Task[]>>(() => toMap(groups));
   const [synced, setSynced] = useState(groups);
+  const [order, setOrder] = useState(() => groups.map((g) => key(g.id)));
   if (synced !== groups) {
     setSynced(groups);
     setItems(toMap(groups));
+    setOrder(groups.map((g) => key(g.id)));
   }
+  const byKey = new Map(groups.map((g) => [key(g.id), g]));
   const [active, setActive] = useState<Task | null>(null);
   const from = useRef<string | null>(null);
 
@@ -60,6 +66,7 @@ export function GroupedTasks({ groups, today, ...opts }: { groups: Group[]; toda
     id in items ? id : Object.keys(items).find((k) => items[k].some((t) => t.id === id)) ?? null;
 
   function onStart(e: DragStartEvent) {
+    if (isGroup(e.active.id)) return;
     const c = containerOf(String(e.active.id));
     from.current = c;
     setActive(c ? items[c].find((t) => t.id === e.active.id) ?? null : null);
@@ -68,7 +75,7 @@ export function GroupedTasks({ groups, today, ...opts }: { groups: Group[]; toda
   // Mover entre grupos enquanto arrasta.
   function onOver(e: DragOverEvent) {
     const { active: a, over } = e;
-    if (!over) return;
+    if (!over || isGroup(a.id)) return;
     const src = containerOf(String(a.id));
     const dst = containerOf(String(over.id));
     if (!src || !dst || src === dst) return;
@@ -86,6 +93,23 @@ export function GroupedTasks({ groups, today, ...opts }: { groups: Group[]; toda
   function onEnd(e: DragEndEvent) {
     setActive(null);
     const { active: a, over } = e;
+    if (isGroup(a.id)) {
+      if (!over) return;
+      const target = isGroup(over.id) ? String(over.id).slice(G.length) : containerOf(String(over.id));
+      const src = String(a.id).slice(G.length);
+      const oldIdx = order.indexOf(src);
+      const newIdx = target ? order.indexOf(target) : -1;
+      if (newIdx < 0 || oldIdx === newIdx || target === NONE) return;
+      const next = arrayMove(order, oldIdx, newIdx);
+      setOrder(next);
+      reorderProjects(next.filter((k) => k !== NONE)).then((r) => {
+        if (!r.ok) {
+          toast.error(r.error);
+          setOrder(groups.map((g) => key(g.id)));
+        }
+      });
+      return;
+    }
     const origin = from.current;
     from.current = null;
     if (!over) return;
@@ -125,9 +149,12 @@ export function GroupedTasks({ groups, today, ...opts }: { groups: Group[]; toda
       }}
     >
       <div className="flex flex-col gap-7">
-        {groups.map((g) => (
-          <TaskGroup key={key(g.id)} group={g} tasks={items[key(g.id)] ?? []} today={today} {...opts} />
-        ))}
+        <SortableContext items={order.filter((k) => k !== NONE).map((k) => G + k)} strategy={verticalListSortingStrategy}>
+          {order.map((k) => {
+            const g = byKey.get(k);
+            return g ? <TaskGroup key={k} group={g} tasks={items[k] ?? []} today={today} {...opts} /> : null;
+          })}
+        </SortableContext>
         <NewGroup />
       </div>
       <DragOverlay>
@@ -151,6 +178,15 @@ function TaskGroup({ group, tasks, today, ...opts }: { group: Group; tasks: Task
   const [, start] = useTransition();
   const input = useRef<HTMLInputElement>(null);
   const { setNodeRef, isOver } = useDroppable({ id: key(group.id) });
+  const {
+    setNodeRef: setGroupRef,
+    setActivatorNodeRef: setGroupHandle,
+    attributes: groupAttrs,
+    listeners: groupListeners,
+    transform: groupTransform,
+    transition: groupTransition,
+    isDragging: groupDragging,
+  } = useSortable({ id: G + key(group.id), disabled: !group.id });
 
   function add(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -172,8 +208,34 @@ function TaskGroup({ group, tasks, today, ...opts }: { group: Group; tasks: Task
   }
 
   return (
-    <section>
-      <h2 className="mb-2 px-1 text-base font-semibold">{group.title}</h2>
+    <section
+      ref={setGroupRef}
+      style={{
+        transform: CSS.Translate.toString(groupTransform),
+        transition: groupTransition,
+        opacity: groupDragging ? 0.5 : undefined,
+        zIndex: groupDragging ? 10 : undefined,
+        position: "relative",
+      }}
+    >
+      <div className="mb-2 flex items-center gap-1">
+        {group.id ? (
+          <button
+            type="button"
+            ref={setGroupHandle}
+            {...groupAttrs}
+            {...groupListeners}
+            aria-label={`Arrastar grupo ${group.title}`}
+            className="flex h-8 w-6 shrink-0 cursor-grab touch-none items-center justify-center text-faint hover:text-fg active:cursor-grabbing"
+          >
+            <GripVertical size={16} />
+          </button>
+        ) : (
+          <span className="w-1" />
+        )}
+        <h2 className="min-w-0 flex-1 truncate text-base font-semibold">{group.title}</h2>
+        {group.id ? <GroupMenu id={group.id} title={group.title} count={tasks.length} /> : null}
+      </div>
       <ul
         ref={setNodeRef}
         className={cn(
@@ -234,6 +296,76 @@ function SortableTask({ task, today, ...opts }: { task: Task; today: string } & 
         </button>
       }
     />
+  );
+}
+
+function GroupMenu({ id, title, count }: { id: string; title: string; count: number }) {
+  const [open, setOpen] = useState(false);
+  const [pending, start] = useTransition();
+  const [name, setName] = useState(title);
+  const run = (p: () => Promise<{ ok: boolean; error?: string; message?: string }>) =>
+    start(async () => {
+      const r = await p();
+      if (!r.ok) toast.error(r.error);
+      else {
+        if (r.message) toast.success(r.message);
+        setOpen(false);
+      }
+    });
+  return (
+    <Dialog
+      title="Editar grupo"
+      open={open}
+      onOpenChange={(o) => {
+        setOpen(o);
+        if (o) setName(title);
+      }}
+      trigger={
+        <button type="button" className="flex h-8 w-8 items-center justify-center rounded-lg text-muted hover:bg-surface-2 hover:text-fg" aria-label={`Opções do grupo ${title}`}>
+          <MoreHorizontal size={18} />
+        </button>
+      }
+    >
+      <form
+        className="flex flex-col gap-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          run(() => renameProject(id, name));
+        }}
+      >
+        <label className="flex flex-col gap-1.5 text-sm">
+          Nome
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            maxLength={200}
+            className="h-11 rounded-xl border border-line bg-surface px-3 text-[15px] outline-none focus:border-accent"
+          />
+        </label>
+        <Button type="submit" disabled={pending || !name.trim() || name.trim() === title}>Salvar nome</Button>
+      </form>
+      <div className="mt-6 flex flex-col gap-2 border-t border-line pt-4">
+        <Button
+          variant="outline"
+          disabled={pending}
+          onClick={() => {
+            if (window.confirm(`Excluir o grupo "${title}"? As tarefas dele vão para "Sem grupo".`)) run(() => deleteProject(id, false));
+          }}
+        >
+          Excluir grupo e manter tarefas
+        </Button>
+        <Button
+          variant="danger"
+          disabled={pending}
+          onClick={() => {
+            if (window.confirm(`Excluir o grupo "${title}" e ${count === 1 ? "a tarefa dele" : `as ${count} tarefas dele`}? Não dá para desfazer.`))
+              run(() => deleteProject(id, true));
+          }}
+        >
+          Excluir grupo e tarefas
+        </Button>
+      </div>
+    </Dialog>
   );
 }
 

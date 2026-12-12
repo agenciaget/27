@@ -19,7 +19,10 @@ export default async function PlanejarPage({ searchParams }: { searchParams: Pro
   if (contexto) q = q.eq("context_id", contexto);
   const [tasks, projects, goals, contexts] = await Promise.all([
     q.then((r) => rows<Task>(r)),
-    supabase.from("projects").select("id,title").eq("status", "active").is("archived_at", null).order("title").then((r) => rows<Pick<Project, "id" | "title">>(r)),
+    supabase.from("projects").select("*").eq("status", "active").is("archived_at", null).order("title").then((r) =>
+      // ordem manual (position) quando existir; senão, alfabética
+      rows<Pick<Project, "id" | "title"> & { position?: number }>(r).sort((x, y) => (x.position ?? 0) - (y.position ?? 0)),
+    ),
     supabase.from("goals").select("id,title").eq("status", "active").is("archived_at", null).order("title").then((r) => rows<Pick<Goal, "id" | "title">>(r)),
     supabase.from("contexts").select("id,name").is("archived_at", null).order("position").then((r) => rows<Pick<Context, "id" | "name">>(r)),
   ]);

@@ -79,6 +79,19 @@ describe("RLS", () => {
     expect(after.rows.map((r) => r.title)).toEqual(["A2", "A1"]);
   });
 
+  it("reorder_projects não altera grupos de outro usuário", async () => {
+    const p = await asUser(db, A, () =>
+      db.query<{ id: string }>("insert into public.projects (title) values ('P1'), ('P2') returning id"),
+    );
+    const [p1, p2] = p.rows.map((r) => r.id);
+    await asUser(db, A, () => db.query("select public.reorder_projects($1::uuid[])", [[p2, p1]]));
+    await asUser(db, B, () => db.query("select public.reorder_projects($1::uuid[])", [[p1, p2]]));
+    const r = await asUser(db, A, () =>
+      db.query<{ title: string }>("select title from public.projects where title in ('P1','P2') order by position"),
+    );
+    expect(r.rows.map((x) => x.title)).toEqual(["P2", "P1"]);
+  });
+
   it("usuário B não consegue inserir linha em nome de A", async () => {
     await expect(
       asUser(db, B, () =>
