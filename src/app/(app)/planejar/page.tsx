@@ -4,6 +4,7 @@ import { Dialog } from "@/components/ui/dialog";
 import { Button, Empty, List, PageHeader, Section } from "@/components/ui/primitives";
 import { addDays, formatShort, startOfWeek, weekdayName } from "@/domain/dates";
 import { TaskForm } from "@/features/planning/forms";
+import { GroupedTasks } from "@/features/planning/grouped-tasks";
 import { TaskRow } from "@/features/planning/task-row";
 import { getContext, rows } from "@/lib/session";
 import type { Context, Goal, Project, Task } from "@/lib/types";
@@ -24,6 +25,16 @@ export default async function PlanejarPage({ searchParams }: { searchParams: Pro
   ]);
   const projectName = new Map(projects.map((p) => [p.id, p.title]));
   const opts = { projects, goals, contexts };
+  // Visualização padrão: lista simples agrupada por projeto (cliente, faculdade...).
+  const byGroup = !ver && !contexto;
+  const taskGroups = byGroup
+    ? [
+        ...projects.map((p) => ({ id: p.id, title: p.title, tasks: tasks.filter((t) => t.project_id === p.id) })),
+        ...(tasks.some((t) => !t.project_id || !projectName.has(t.project_id))
+          ? [{ id: null, title: "Sem grupo", tasks: tasks.filter((t) => !t.project_id || !projectName.has(t.project_id)) }]
+          : []),
+      ]
+    : [];
 
   const groups: { title: string; items: Task[] }[] = [];
   if (ver === "concluidas") {
@@ -53,7 +64,9 @@ export default async function PlanejarPage({ searchParams }: { searchParams: Pro
         }
       />
       <div className="mb-6 flex flex-wrap gap-2 text-sm">
-        <Link href="/planejar" className={!ver && !contexto ? "font-medium" : "text-muted"}>Em aberto</Link>
+        <Link href="/planejar" className={byGroup ? "font-medium" : "text-muted"}>Por grupo</Link>
+        <span className="text-faint">·</span>
+        <Link href="/planejar?ver=data" className={ver === "data" ? "font-medium" : "text-muted"}>Por data</Link>
         <span className="text-faint">·</span>
         <Link href="/planejar?ver=concluidas" className={ver === "concluidas" ? "font-medium" : "text-muted"}>Concluídas</Link>
         {contexts.map((c) => (
@@ -63,7 +76,9 @@ export default async function PlanejarPage({ searchParams }: { searchParams: Pro
           </span>
         ))}
       </div>
-      {tasks.length === 0 ? (
+      {byGroup ? (
+        <GroupedTasks groups={taskGroups} today={today} {...opts} />
+      ) : tasks.length === 0 ? (
         <Empty title="Nada por aqui" action={
           <Dialog title="Nova tarefa" trigger={<Button variant="outline">Criar tarefa</Button>}>
             <TaskForm today={today} {...opts} />
